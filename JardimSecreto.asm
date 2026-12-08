@@ -288,10 +288,6 @@ KeyDig:
     call RedrawCurCell
 	jmp GameLoop
 KeyGameOver:
-    load r0, curX
-    load r1, curY
-    loadn r2, #3
-	call DrawCellXY
     call GameOver
     jmp GameLoop
 
@@ -820,6 +816,7 @@ GenerateMines:
 	push r4
 	push r5
 
+
 	loadn r2, #0
 	loadn r3, #10
 mineLoop: 
@@ -827,14 +824,13 @@ mineLoop:
 	load r1, seed
 	loadn r0, #mineBoard
 	add r0, r0, r1
-
 	loadi r4, r0
 	loadn r5, #1
 	cmp r4, r5
 	jeq mineLoop
 
-	loadn r4, #1
-	storei r0, r4
+	storei r0, r5
+
 	inc r2
 	cmp r2, r3
 	jne mineLoop
@@ -879,15 +875,6 @@ NewSeed:
 
 	loadn r1, #13
 	add r0, r0, r1
-
-	loadn r1, #17
-	mul r0, r0, r1
-
-	loadn r1, #23
-	add r0, r0, r1
-
-	loadn r1, #64
-	mod r0, r0, r1
 
 	store seed, r0
 
