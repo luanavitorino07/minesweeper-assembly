@@ -1,7 +1,7 @@
 # campo-minado
 
 pra rodar: 
-./build.sh
+./mines.sh
 
 
 ---

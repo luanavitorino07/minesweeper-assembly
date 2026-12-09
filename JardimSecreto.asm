@@ -1129,8 +1129,6 @@ NextMine:
 	pop r0
 	rts
 
-
-
 ; r0 = 1 - venceu, r0 = 0 ainda falta casa 
 CheckWin:
 	push r1
