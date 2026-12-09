@@ -1,6 +1,8 @@
 # Campo Minado em Assembly 🚩 -- Jardim Secreto
 
 Implementação do jogo Campo Minado desenvolvida em Assembly para o Processador do ICMC para a disciplina de Organização e Arquitetura de Computadores da USP São Carlos.
+
+
 O objetivo do jogo é revelar todo o campo sem explodir as minas escondidas. Para isso, o jogador deve utilizar as informações apresentadas nas casas reveladas para identificar as posições seguras e evitar as 10 minas, antes do tempo acabar.
 
 
