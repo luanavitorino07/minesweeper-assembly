@@ -28,7 +28,7 @@ flagCount:   var #1          ; bandeiras colocadas
 ticks:       var #1          ; voltas do GameLoop desde o ultimo segundo
 seconds:     var #1          ; 
 ticksPerSec: var #1          ; voltas do GameLoop que valem 1 segundo
-static ticksPerSec, #1
+static ticksPerSec, #15890
 totalMines:  var #1          ; total de minas da partida
 static totalMines, #10
 
@@ -1369,24 +1369,14 @@ FF_end:
 Delay:
     push r0
     push r1
-    push r2
 
     loadn r0, #0
-    loadn r2, #4000
-
-DelayOuter:
-    loadn r1, #0
-
-DelayInner:
-    inc r1
-    cmp r1, r2
-    jne DelayInner
-
+    loadn r1, #1000
+DelayLoop:
     inc r0
-    cmp r0, r2
-    jne DelayOuter
+    cmp r0, r1
+    jne DelayLoop
 
-    pop r2
     pop r1
     pop r0
     rts
