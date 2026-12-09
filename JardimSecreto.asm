@@ -28,7 +28,7 @@ flagCount:   var #1          ; bandeiras colocadas
 ticks:       var #1          ; voltas do GameLoop desde o ultimo segundo
 seconds:     var #1          ; 
 ticksPerSec: var #1          ; voltas do GameLoop que valem 1 segundo
-static ticksPerSec, #99999
+static ticksPerSec, #1
 totalMines:  var #1          ; total de minas da partida
 static totalMines, #10
 
@@ -131,7 +131,7 @@ strVictory1:   string "V O C E"
 strVictory2:   string "V E N C E U"
 strHistVictory:      string "PARABENS! VOCE SALVOU O ICMC DAS BOMBAS!"
 
-strReplay:   string "JOGAR NOVAMENTE"
+strReplay:   string "R OU Q PARA JOGAR NOVAMENTE"
 
 
 ; ------------------------------ PRINCIPAL -----------------------------------
@@ -205,11 +205,18 @@ GameLoop:
 	jeq main
 	jmp GameLoop
 GameTick:
-	call TimerTick
-	jmp GameLoop
+    loadn r1, #999
+    load r2, seconds
+    cmp r1, r2
+    jeq GameOver
+
+    call Delay
+    call TimerTick
+    jmp GameLoop
 KeyNewGame:
-	call NewSeed
-	jmp NewGame
+    load r1, seconds
+    store seed, r1
+    jmp NewGame
 	
 ; ---------------------------------------- MOVIMENTOS DO CURSOR ----------------------------------------
 
@@ -328,7 +335,6 @@ KeyGameOver:
 	call RedrawCurCell
 	call GameOver
 	jmp EndLoop
-; ---- F: alterna bandeira (0 <-> 2). Casa aberta nao pode ter bandeira. ----
 KeyFlag:
 	call CurCellAddr
 	loadi r6, r5
@@ -619,7 +625,7 @@ GameOver:
 	loadn r0, #1120
 	loadn r1, #strHistGO
 	call PrintStr
-	loadn r0, #1172
+	loadn r0, #1165
 	loadn r1, #strReplay
 	call PrintStr
 
@@ -646,7 +652,7 @@ Victory:
 	loadn r0, #1120           
 	loadn r1, #strHistVictory
 	call PrintStr
-	loadn r0, #1172           
+	loadn r0, #1165          
 	loadn r1, #strReplay
 	call PrintStr
 
@@ -1123,22 +1129,6 @@ NextMine:
 	pop r0
 	rts
 
-;soma 13 a seed quando o jogador aperta para reiniciar
-NewSeed:
-	push r0
-	push r1
-
-	load r0, seed
-
-	loadn r1, #13
-	add r0, r0, r1
-
-	store seed, r0
-
-
-	pop r1
-	pop r0
-	rts
 
 
 ; r0 = 1 - venceu, r0 = 0 ainda falta casa 
@@ -1376,3 +1366,29 @@ FF_end:
 	pop r1
 	pop r0
 	rts
+
+
+Delay:
+    push r0
+    push r1
+    push r2
+
+    loadn r0, #0
+    loadn r2, #4000
+
+DelayOuter:
+    loadn r1, #0
+
+DelayInner:
+    inc r1
+    cmp r1, r2
+    jne DelayInner
+
+    inc r0
+    cmp r0, r2
+    jne DelayOuter
+
+    pop r2
+    pop r1
+    pop r0
+    rts
