@@ -21,6 +21,17 @@ cellNumber: var #64          ; minas vizinhas
 
 seed: var #1
 
+fillTop:   var #1            ; quantos itens tem na pilha/ultima pos livre
+fillStack: var #64           ; pilha
+
+flagCount:   var #1          ; bandeiras colocadas 
+ticks:       var #1          ; voltas do GameLoop desde o ultimo segundo
+seconds:     var #1          ; 
+ticksPerSec: var #1          ; voltas do GameLoop que valem 1 segundo
+static ticksPerSec, #99999
+totalMines:  var #1          ; total de minas da partida
+static totalMines, #10
+
 
 ; Tiles: 4 palavras (TL, TR, BL, BR) = caractere + cor. Indice do tile:
 ;   0 tapada | 1 vazia | 2 bandeira | 3 planta | 4 errada | 5 cresceu | 6-11 numeros 1-6
@@ -109,6 +120,9 @@ strCtl3:   string "F MARCAR"
 strCtl4:   string "R REINICIAR"
 strCtl5:   string "Q SAIR"
 
+strFlags:  string "BANDEIRAS"
+strTempo:  string "TEMPO"
+
 strGameOver1:   string "G A M E"
 strGameOver2:   string "O V E R"
 strHistGO:      string "O ICMC FOI DESTRUIDO PELAS BOMBAS..."
@@ -131,6 +145,7 @@ NewGame:                      ; (tambem e' o destino da tecla R)
 	call ClearScreen
 	call InitGame
 	call GenerateMines
+	call CalcNumbers   
 	call DrawLattice
 	call DrawBoard
 	call DrawHud
@@ -141,7 +156,7 @@ GameLoop:
 	inchar r0                 ; 255 = nenhuma tecla
 	loadn r1, #255
 	cmp r0, r1
-	jeq GameLoop
+	jeq GameTick
 
 	loadn r1, #119            ; 'w'
 	cmp r0, r1
@@ -188,6 +203,9 @@ GameLoop:
 	loadn r1, #81             ; 'Q'
 	cmp r0, r1
 	jeq main
+	jmp GameLoop
+GameTick:
+	call TimerTick
 	jmp GameLoop
 KeyNewGame:
 	call NewSeed
@@ -286,11 +304,30 @@ KeyDig:
     loadn r6, #1
     storei r5, r6
     call RedrawCurCell
-	jmp GameLoop
-KeyGameOver:
-    call GameOver
-    jmp GameLoop
 
+	loadn r6, #cellState
+    sub r5, r5, r6            
+    loadn r6, #cellNumber
+    add r6, r6, r5            
+    loadi r6, r6              
+    loadn r7, #0
+    cmp r6, r7
+    jne KeyDigCheck              
+    mov r0, r5               
+    call FloodFill
+KeyDigCheck:
+    call CheckWin             ; r0 = 1  venceu
+    loadn r1, #1
+    cmp r0, r1
+    jne GameLoop              ; nao venceu
+    call Victory              ; venceu
+    jmp EndLoop               ; trava o jogo
+KeyGameOver:
+	loadn r6, #3              
+	storei r5, r6             
+	call RedrawCurCell
+	call GameOver
+	jmp EndLoop
 ; ---- F: alterna bandeira (0 <-> 2). Casa aberta nao pode ter bandeira. ----
 KeyFlag:
 	call CurCellAddr
@@ -301,10 +338,37 @@ KeyFlag:
 	loadn r7, #2
 	sub r6, r7, r6            ; 2 - estado: 0 vira 2 e 2 vira 0
 	storei r5, r6
+	load r1, flagCount       
+	loadn r7, #2
+	cmp r6, r7
+	jeq KF_add                
+	dec r1                    
+	jmp KF_save
+KF_add:
+	inc r1                    ; bandeira colocada
+KF_save:
+	store flagCount, r1
 	call RedrawCurCell
+	call DrawFlags          
 	jmp GameLoop
 
 
+;loop depois de game over, só aceita r e q
+EndLoop:
+	inchar r0                 
+	loadn r1, #114            ; 'r'
+	cmp r0, r1
+	jeq KeyNewGame
+	loadn r1, #82             ; 'R'
+	cmp r0, r1
+	jeq KeyNewGame
+	loadn r1, #113            ; 'q'
+	cmp r0, r1
+	jeq main
+	loadn r1, #81             ; 'Q'
+	cmp r0, r1
+	jeq main
+	jmp EndLoop              
 
 
 
@@ -351,6 +415,62 @@ PS_end:
 	pop r1
 	pop r0
 	rts
+
+; imprime numero de 2 digitos, r0 = posicao, r1 = valor, r2 = cor
+PrintNum2:
+	push r0
+	push r3
+	push r4
+	push r5
+	loadn r3, #10
+	div r4, r1, r3            
+	mod r5, r1, r3            
+	loadn r3, #48             
+	add r4, r4, r3
+	add r5, r5, r3
+	add r4, r4, r2          
+	add r5, r5, r2
+	outchar r4, r0
+	inc r0
+	outchar r5, r0
+	pop r5
+	pop r4
+	pop r3
+	pop r0
+	rts
+
+; Imprime numero de 3 digitos, r0 = posicao, r1 = valor, r2 = cor
+PrintNum3:
+	push r0
+	push r3
+	push r4
+	push r5
+	push r6
+	loadn r3, #100
+	div r4, r1, r3            
+	mod r5, r1, r3            
+	loadn r3, #10
+	div r6, r5, r3            
+	mod r5, r5, r3            
+	loadn r3, #48
+	add r4, r4, r3
+	add r6, r6, r3
+	add r5, r5, r3
+	add r4, r4, r2
+	add r6, r6, r2
+	add r5, r5, r2
+	outchar r4, r0
+	inc r0
+	outchar r6, r0
+	inc r0
+	outchar r5, r0
+	pop r6
+	pop r5
+	pop r4
+	pop r3
+	pop r0
+	rts
+
 
 ; Espera o jogador apertar ESPACO
 WaitSpace:
@@ -487,12 +607,20 @@ GameOver:
 	push r1
 	push r2
 
-	loadn r2, #2816
+	loadn r2, #2304
 	loadn r0, #867
 	loadn r1, #strGameOver1
 	call PrintStr
 	loadn r0, #907
 	loadn r1, #strGameOver2
+	call PrintStr
+
+	loadn r2, #0
+	loadn r0, #1120
+	loadn r1, #strHistGO
+	call PrintStr
+	loadn r0, #1172
+	loadn r1, #strReplay
 	call PrintStr
 
 	pop r2
@@ -501,6 +629,31 @@ GameOver:
 
 	rts
 
+Victory:
+	push r0
+	push r1
+	push r2
+
+	loadn r2, #2560           
+	loadn r0, #867            
+	loadn r1, #strVictory1
+	call PrintStr
+	loadn r0, #907            
+	loadn r1, #strVictory2
+	call PrintStr
+
+	loadn r2, #0              
+	loadn r0, #1120           
+	loadn r1, #strHistVictory
+	call PrintStr
+	loadn r0, #1172           
+	loadn r1, #strReplay
+	call PrintStr
+
+	pop r2
+	pop r1
+	pop r0
+	rts
 
 ; Zera as casas e coloca o cursor em (0,0)
 InitGame:
@@ -533,6 +686,9 @@ IG_loop:
 
 	store curX, r1
 	store curY, r1
+	store flagCount, r1   
+	store ticks, r1           
+	store seconds, r1         
 	pop r5
 	pop r4
 	pop r3
@@ -604,12 +760,38 @@ DrawCellXY:
 	push r1
 	push r2
 	push r3
+	push r4
 	loadn r2, #8
 	mul r2, r1, r2
 	add r2, r2, r0            ; indice = cy*8 + cx
 	loadn r3, #cellState
 	add r3, r3, r2
 	loadi r3, r3              ; r3 = estado
+
+	loadn r4, #1
+	cmp r3, r4                ; o estado é aberta?
+	jne DCX_tile              ; deixa como ta
+
+	loadn r3, #cellNumber
+	add r3, r3, r2            
+	loadi r3, r3              
+
+	loadn r4, #0
+	cmp r3, r4                ; se não tiver nenhuma mina
+	jeq DCX_empty             
+
+	loadn r4, #6
+	cmp r3, r4                ; se tiver
+	jle DCX_num               
+	mov r3, r4                
+
+DCX_num:
+	loadn r4, #5
+	add r3, r3, r4            ; tile = n + 5
+	jmp DCX_tile
+DCX_empty:
+	loadn r3, #1              ; tile da casa vazia
+DCX_tile:
 	loadn r2, #3              ; posicao = (3*cy + 3)*40 + 3*cx + 2
 	mul r1, r1, r2
 	add r1, r1, r2
@@ -622,11 +804,13 @@ DrawCellXY:
 	add r1, r1, r2
 	mov r0, r3                ; r0 = indice do tile
 	call DrawTile
+	pop r4
 	pop r3
 	pop r2
 	pop r1
 	pop r0
 	rts
+
 
 ; Desenha o tabuleiro inteiro (8x8)
 DrawBoard:
@@ -676,6 +860,14 @@ DrawHud:
 	loadn r0, #427
 	loadn r1, #strCtl5
 	call PrintStr
+	loadn r0, #507           
+	loadn r1, #strFlags
+	call PrintStr
+	loadn r0, #627          
+	loadn r1, #strTempo
+	call PrintStr
+	call DrawFlags
+	call DrawTimer
 	pop r2
 	pop r1
 	pop r0
@@ -803,8 +995,73 @@ RedrawCurCell:
 	pop r0
 	rts
 
+DrawFlags:
+	push r0
+	push r1
+	push r2
+	push r3
+	load r3, totalMines
+	load r1, flagCount
+	cmp r1, r3
+	jgr DF_zero               ; mostra 0 se mais bandeira que mina
+	sub r1, r3, r1            
+	jmp DF_print
+DF_zero:
+	loadn r1, #0
+DF_print:
+	loadn r2, #2816          
+	loadn r0, #547           
+	call PrintNum2            
+	loadn r0, #549
+	loadn r1, #47             
+	add r1, r1, r2
+	outchar r1, r0           
+	loadn r0, #550
+	mov r1, r3               
+	call PrintNum2            
+	pop r3
+	pop r2
+	pop r1
+	pop r0
+	rts
 
+TimerTick:
+	push r0
+	push r1
+	load r0, ticks
+	inc r0
+	load r1, ticksPerSec
+	cmp r0, r1
+	jne TT_save               
+	loadn r0, #0
+	store ticks, r0           
+	load r0, seconds
+	loadn r1, #999
+	cmp r0, r1
+	jeq TT_end                
+	inc r0
+	store seconds, r0
+	call DrawTimer            
+	jmp TT_end
+TT_save:
+	store ticks, r0
+TT_end:
+	pop r1
+	pop r0
+	rts
 
+DrawTimer:
+	push r0
+	push r1
+	push r2
+	load r1, seconds
+	loadn r2, #2816
+	loadn r0, #667            
+	call PrintNum3
+	pop r2
+	pop r1
+	pop r0
+	rts
 
 ;--------------------------------------------------- ROTINAS LOGICAS ------------------------------------------------------------
 
@@ -818,7 +1075,7 @@ GenerateMines:
 
 
 	loadn r2, #0
-	loadn r3, #10
+	load r3, totalMines
 mineLoop: 
 	call NextMine
 	load r1, seed
@@ -879,6 +1136,243 @@ NewSeed:
 	store seed, r0
 
 
+	pop r1
+	pop r0
+	rts
+
+
+; r0 = 1 - venceu, r0 = 0 ainda falta casa 
+CheckWin:
+	push r1
+	push r2
+	push r3
+	loadn r1, #0              ; contador de casa
+CW_loop:
+	loadn r2, #mineBoard
+	add r2, r2, r1            ; 
+	loadi r2, r2              ; r2 = tem mina? 
+	loadn r3, #1
+	cmp r2, r3
+	jeq CW_next               ; se tiver mina pula pra prox
+
+	loadn r2, #cellState
+	add r2, r2, r1            
+	loadi r2, r2              ; r2 = estado da casa
+	cmp r2, r3                
+	jne CW_no                 ; se != 1 não venceu 
+CW_next:
+	inc r1                    ; i++
+	loadn r2, #64
+	cmp r1, r2
+	jne CW_loop               ; ate i = 64
+
+	loadn r0, #1              ; passou tds as casas, venceu
+	jmp CW_end
+CW_no:
+	loadn r0, #0              
+CW_end:
+	pop r3
+	pop r2
+	pop r1
+	rts
+
+
+;acha a posição das casas vzinhas
+NeighborIdx:
+	push r5
+	push r6
+	loadn r4, #0              ; assume "nao existe" (so vira 1 no final)
+	loadn r5, #4
+	cmp r2, r5
+	jeq NI_end                ; k = 4 e' a propria casa: fica r4 = 0
+
+	loadn r5, #3
+	mod r6, r2, r5            ; descobre a posiçãp
+	div r3, r2, r5            
+	add r6, r6, r0            
+	add r3, r3, r1            
+
+	loadn r5, #0			  ;verifica se o vizinho ta dentro do tabuleiro
+	cmp r6, r5
+	jeq NI_end                
+	cmp r3, r5
+	jeq NI_end                
+	loadn r5, #8
+	cmp r6, r5
+	jgr NI_end                
+	cmp r3, r5
+	jgr NI_end                
+
+	mul r3, r3, r5            
+	add r3, r3, r6            
+	loadn r5, #9
+	sub r3, r3, r5            
+	loadn r4, #1           ; vizinho existe   
+NI_end:
+	pop r6
+	pop r5
+	rts
+
+; conta quantas casas vizinhas tem mina
+CountNeighbors:
+	push r3
+	push r4
+	push r5
+	push r6
+	loadn r5, #0              ; r5 = contagem de minas
+	loadn r2, #0              ; r2 = vizinhos, começa no 0, (topo-esquerda)
+CN_loop:
+	call NeighborIdx          ; r3 = posição da vizinha, r4 = vizinha existe
+	loadn r6, #1
+	cmp r4, r6				
+	jne CN_next               ; se a casa vizinha não existe, pula pra prox
+	loadn r6, #mineBoard
+	add r6, r6, r3            
+	loadi r6, r6              
+	add r5, r5, r6            ; soma a qtd de mina
+CN_next:
+	inc r2                    
+	loadn r6, #9
+	cmp r2, r6
+	jne CN_loop               ; repete ate k = 9
+	mov r2, r5                
+	pop r6
+	pop r5
+	pop r4
+	pop r3
+	rts
+
+;conta as minas de td o tabuleiro
+CalcNumbers:
+	push r0
+	push r1
+	push r2
+	push r3
+	push r4
+	loadn r1, #0              
+CB_row:
+	loadn r0, #0              
+CB_col:
+	call CountNeighbors       ; guarda em r2 as minas de x, y
+	loadn r3, #8
+	mul r3, r1, r3
+	add r3, r3, r0           
+	loadn r4, #cellNumber
+	add r4, r4, r3             
+	storei r4, r2             ;guarda em cellNumber[i]
+	inc r0                    
+	loadn r3, #8
+	cmp r0, r3
+	jne CB_col                
+	inc r1                    
+	cmp r1, r3                
+	jne CB_row                
+	pop r4
+	pop r3
+	pop r2
+	pop r1
+	pop r0
+	rts
+
+
+FsPush:
+	push r3
+	push r4
+	load r3, fillTop          ; r3 = topo da pilha
+	loadn r4, #fillStack      ; 
+	add r4, r4, r3            ; r4 = endereco da posicao livre
+	storei r4, r2             ; coloca o valor no topo da pilha
+	inc r3                    ; topo + 1
+	store fillTop, r3         ; guarda o novo topo
+	pop r4
+	pop r3
+	rts
+
+
+FsPop:
+	push r3
+	push r4
+	load r3, fillTop
+	dec r3                    
+	store fillTop, r3        
+	loadn r4, #fillStack
+	add r4, r4, r3            
+	loadi r2, r4              
+	pop r4
+	pop r3
+	rts
+
+; abre as casas vazias automaticamente
+FloodFill:
+	push r0
+	push r1
+	push r2
+	push r3
+	push r4
+	push r5
+	push r6
+	push r7
+	loadn r1, #0
+	store fillTop, r1         ; zera a pilha
+	mov r2, r0
+	call FsPush               ; empilha a casa inicial
+FF_loop:
+	load r1, fillTop
+	loadn r2, #0
+	cmp r1, r2
+	jeq FF_end                ; acaba se a pilha estiver vazia
+	call FsPop               
+	loadn r3, #8
+	mod r0, r2, r3            
+	div r1, r2, r3            
+	loadn r7, #0              
+FF_k:
+	mov r2, r7                
+	call NeighborIdx          
+	loadn r5, #1
+	cmp r4, r5
+	jne FF_next               
+
+	loadn r5, #cellState
+	add r5, r5, r3            
+	loadi r6, r5              
+	loadn r2, #0
+	cmp r6, r2
+	jne FF_next               
+
+	loadn r6, #1
+	storei r5, r6             ; abre a vizinha
+
+	push r0                   
+	push r1
+	loadn r2, #8
+	mod r0, r3, r2            
+	div r1, r3, r2            
+	call DrawCellXY           
+	pop r1                    
+	pop r0
+
+	loadn r5, #cellNumber
+	add r5, r5, r3
+	loadi r5, r5              ; r5 = minas vizinhas da vizinha
+	loadn r6, #0
+	cmp r5, r6
+	jne FF_next               ; se tem numreo apenas abre
+	mov r2, r3
+	call FsPush               ; se é igual a zero empilha pra expandir depois
+FF_next:
+	inc r7                    ; k++
+	loadn r5, #9
+	cmp r7, r5
+	jne FF_k                  
+	jmp FF_loop               
+FF_end:
+	pop r7
+	pop r6
+	pop r5
+	pop r4
+	pop r3
+	pop r2
 	pop r1
 	pop r0
 	rts
