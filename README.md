@@ -6,6 +6,10 @@ Implementação do jogo Campo Minado desenvolvida em Assembly para o Processador
 O objetivo do jogo é revelar todo o campo sem explodir as minas escondidas. Para isso, o jogador deve utilizar as informações apresentadas nas casas reveladas para identificar as posições seguras e evitar as 10 minas, antes do tempo acabar.
 
 
+## Para rodar: 
+
+./mines.sh
+
 ## Controles
 
 | Tecla | Ação |
@@ -18,11 +22,6 @@ O objetivo do jogo é revelar todo o campo sem explodir as minas escondidas. Par
 | F | Colocar ou remover bandeira |
 | R | Reiniciar partida |
 | Q | Voltar à tela inicial |
-
-
-## Para rodar: 
-
-./mines.sh
 
 
 ---

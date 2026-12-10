@@ -138,8 +138,10 @@ strReplay:   string "R OU Q PARA JOGAR NOVAMENTE"
 
 
 main:
+	call MusicMenu
 	call ShowCover            ; tela inicial com o botao PLAY
 	call WaitSpace            ; espera ESPACO
+
 
 NewGame:                      ; (tambem e' o destino da tecla R)
 	call ClearScreen
@@ -199,10 +201,10 @@ GameLoop:
 	jeq KeyNewGame
 	loadn r1, #113            ; 'q' sair para a tela inicial
 	cmp r0, r1
-	jeq main
+	jeq KeyMenu
 	loadn r1, #81             ; 'Q'
 	cmp r0, r1
-	jeq main
+	jeq KeyMenu
 	jmp GameLoop
 GameTick:
     loadn r1, #999
@@ -217,6 +219,9 @@ KeyNewGame:
     load r1, seconds
     store seed, r1
     jmp NewGame
+KeyMenu:
+	call ClearScreen
+	jmp main
 	
 ; ---------------------------------------- MOVIMENTOS DO CURSOR ----------------------------------------
 
@@ -370,11 +375,11 @@ EndLoop:
 	jeq KeyNewGame
 	loadn r1, #113            ; 'q'
 	cmp r0, r1
-	jeq main
+	jeq KeyMenu
 	loadn r1, #81             ; 'Q'
 	cmp r0, r1
-	jeq main
-	jmp EndLoop              
+	jeq KeyMenu
+	jmp EndLoop             
 
 
 
@@ -613,6 +618,8 @@ GameOver:
 	push r1
 	push r2
 
+	call MusicGameOver
+
 	loadn r2, #2304
 	loadn r0, #867
 	loadn r1, #strGameOver1
@@ -639,6 +646,10 @@ Victory:
 	push r0
 	push r1
 	push r2
+
+
+	call MusicVictory
+
 
 	loadn r2, #2560           
 	loadn r0, #867            
@@ -1365,7 +1376,6 @@ FF_end:
 	pop r0
 	rts
 
-
 Delay:
     push r0
     push r1
@@ -1377,6 +1387,129 @@ DelayLoop:
     cmp r0, r1
     jne DelayLoop
 
+    pop r1
+    pop r0
+    rts
+
+MusicMenu:
+    push r0
+    push r1
+    push r2
+
+    ; E5
+    loadn r0, #1319
+    loadn r1, #250
+    loadn r2, #0
+    sound r0, r1, r2
+
+    ; G5
+    loadn r0, #1568
+    loadn r1, #250
+    sound r0, r1, r2
+
+    ; B5
+    loadn r0, #1976
+    loadn r1, #400
+    sound r0, r1, r2
+
+    ; G5
+    loadn r0, #1568
+    loadn r1, #250
+    sound r0, r1, r2
+
+    ; E5
+    loadn r0, #1319
+    loadn r1, #250
+    sound r0, r1, r2
+
+    ; D5
+    loadn r0, #1175
+    loadn r1, #400
+    sound r0, r1, r2
+
+    ; C5
+    loadn r0, #1047
+    loadn r1, #600
+    sound r0, r1, r2
+
+    pop r2
+    pop r1
+    pop r0
+    rts
+
+MusicVictory:
+    push r0
+    push r1
+    push r2
+
+    ; C5
+    loadn r0, #1047
+    loadn r1, #200
+    loadn r2, #0
+    sound r0, r1, r2
+
+    ; E5
+    loadn r0, #1319
+    loadn r1, #200
+    sound r0, r1, r2
+
+    ; G5
+    loadn r0, #1568
+    loadn r1, #300
+    sound r0, r1, r2
+
+    ; C6
+    loadn r0, #2093
+    loadn r1, #400
+    sound r0, r1, r2
+
+    ; B5
+    loadn r0, #1976
+    loadn r1, #200
+    sound r0, r1, r2
+
+    ; C6
+    loadn r0, #2093
+    loadn r1, #600
+    sound r0, r1, r2
+
+    pop r2
+    pop r1
+    pop r0
+    rts
+
+MusicGameOver:
+    push r0
+    push r1
+    push r2
+
+    ; A5
+    loadn r0, #1760
+    loadn r1, #300
+    loadn r2, #0
+    sound r0, r1, r2
+
+    ; F5
+    loadn r0, #1397
+    loadn r1, #300
+    sound r0, r1, r2
+
+    ; E5
+    loadn r0, #1319
+    loadn r1, #400
+    sound r0, r1, r2
+
+    ; D5
+    loadn r0, #1175
+    loadn r1, #400
+    sound r0, r1, r2
+
+    ; C5
+    loadn r0, #1047
+    loadn r1, #700
+    sound r0, r1, r2
+
+    pop r2
     pop r1
     pop r0
     rts
