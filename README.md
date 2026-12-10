@@ -8,7 +8,8 @@ O objetivo do jogo é revelar todo o campo sem explodir as minas escondidas. Par
 
 ## Para rodar: 
 
-./mines.sh
+Linux: ./mines.sh
+Windows: mines.bat
 
 ## Controles
 

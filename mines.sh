@@ -1,3 +1,3 @@
 
 #!/bin/bash
-./montador JardimSecreto.asm JardimSecreto.mif && ./sim JardimSecreto.mif charmap.mif
+./Linux/montador JardimSecreto.asm JardimSecreto.mif && ./Linux/sim JardimSecreto.mif charmap.mif
