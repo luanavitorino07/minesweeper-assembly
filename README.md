@@ -49,7 +49,7 @@ Quando o simulador abrir, aperte a tecla ```HOME``` do computador para jogar.
 ---
 ## Confira também
 
-Nosso vídeo ensinando a executar o programa, jogar e falando um pouco sobre o código.
+Nosso [vídeo](https://youtu.be/oTZftIT7Now) ensinando a executar o programa, jogar e falando um pouco sobre o código.
 
 ## Autores 
 Emerson Camilo Pizarro Laquise - Nº USP: 17983986
