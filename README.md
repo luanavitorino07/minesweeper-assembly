@@ -13,12 +13,15 @@ O objetivo do jogo é revelar todo o campo sem explodir as minas escondidas. Par
 ![Capa do jogo](./img/cover.png)
 
 ## Download 
-[Baixe os arquivos do repositório](https://github.com/luanavitorino07/minesweeper-assembly/archive/refs/heads/main.zip) e extraia os arquivos. Depois, abra o terminal na raíz da pasta extraída e digite os comandos abaixo:
+[Baixe os arquivos do repositório](https://github.com/luanavitorino07/minesweeper-assembly/archive/refs/heads/main.zip) e extraia. Depois, abra o terminal na raíz da pasta extraída e digite os comandos abaixo:
 
 ## Para rodar: 
 
-Linux: ./mines.sh
-Windows: mines.bat
+Linux:
+```./mines.sh```
+
+Windows: 
+```mines.bat```
 
 ## Controles
 
