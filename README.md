@@ -27,6 +27,9 @@ Windows:
 mines.bat
 ```
 
+Quando o simulador abrir, aperte a tecla ```HOME``` do computador para jogar.
+
+
 ## Controles
 
 | Tecla | Ação |
